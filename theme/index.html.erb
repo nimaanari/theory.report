@@ -74,13 +74,50 @@
   <div class="tr-articles tr-shrink">
     <%
       items = site.items.latest.limit(200)
-      ItemCursor.new( items ).each do |item, new_date, new_feed|
+      day_groups( items ).each do |first_item, entries|
     %>
-    <% if new_date %>
     <h2 class='tr-new-date'>
-      <i class='fa-regular fa-calendar'></i> <%= item.updated.strftime('%A, %B %d') %>
+      <i class='fa-regular fa-calendar'></i> <%= first_item.updated.strftime('%A, %B %d') %>
     </h2>
+
+    <% entries.each do |paper_feed, group| %>
+    <% if paper_feed %>
+    <details class='tr-article tr-digest' open>
+      <summary class='tr-article-header'>
+        <h3 class='tr-article-title'><%= link_to paper_feed.title, paper_feed.url %></h3>
+        <p class='tr-article-feed'><%= group.size %> new paper<%= 's' if group.size != 1 %></p>
+        <i class="fa-solid fa-fw fa-chevron-down tr-chevron"></i>
+      </summary>
+
+      <i class="fa-solid fa-fw fa-chevron-up tr-chevron"></i>
+
+      <div class='tr-article-body'>
+        <p class='tr-digest-opts'>
+          <a href='#' class='tr-digest-expand'>Show all abstracts</a> ·
+          <a href='#' class='tr-digest-collapse'>Hide all abstracts</a>
+        </p>
+        <ul class='tr-papers'>
+        <% group.each do |item| %>
+          <% title, authors, abstract = paper_parts( item ) %>
+          <li>
+            <details class='tr-paper'>
+              <summary>
+                <i class="fa-solid fa-fw fa-caret-right tr-paper-toggle"></i>
+                <span class='tr-paper-title'><%= link_to title, item.url %></span>
+                <% if authors %>
+                <span class='tr-paper-authors'><%= authors %></span>
+                <% end %>
+              </summary>
+              <div class='tr-paper-abstract'><%= abstract %></div>
+            </details>
+          </li>
+        <% end %>
+        </ul>
+      </div>
+    </details>
+    <% next %>
     <% end %>
+    <% item = group.first %>
 
     <details class='tr-article' open>
       <summary class='tr-article-header'>
@@ -119,6 +156,7 @@
         </div>
       </div>
     </details>
+    <% end %>
   <% end %>
   </div>
 

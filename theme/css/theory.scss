@@ -154,3 +154,52 @@ details {
   font-size: $small-font-size;
   color: $secondary-color;
 }
+
+// arXiv/ECCC: one section per feed and day, one collapsible row per paper
+.tr-digest {
+  .tr-digest-opts {
+    margin: 0.5rem 0 0.25rem 0;
+    font-size: 1rem;
+  }
+
+  .tr-papers {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .tr-paper {
+    border-bottom: 1px solid $secondary-background;
+
+    summary {
+      cursor: pointer;
+      padding: 0.35rem 0 0.35rem 1.5rem;
+    }
+
+    .tr-paper-toggle {
+      position: absolute;
+      left: 0.1rem;
+      top: 0.65rem;
+      color: $secondary-color;
+      transition: transform 0.15s;
+    }
+
+    &[open] .tr-paper-toggle {
+      transform: rotate(90deg);
+    }
+
+    .tr-paper-title {
+      font-weight: bold;
+    }
+
+    .tr-paper-authors {
+      display: block;
+      font-size: 1rem;
+    }
+
+    .tr-paper-abstract {
+      padding: 0 0 0.75rem 1.5rem;
+      overflow-x: auto;
+    }
+  }
+}
