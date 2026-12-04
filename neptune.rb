@@ -96,6 +96,65 @@ def author_link(author)
         CGI.escapeHTML(author) + '</a>'
 end
 
+# Feeds whose items are papers (arXiv, ECCC). The HTML page lists each such
+# feed's papers for a day in one section instead of one section per paper.
+def paper_feed?(feed)
+    feed.location.to_s.start_with?('arxiv') ||
+        feed.url.to_s.include?('eccc.weizmann.ac.il')
+end
+
+# Split a paper item into [title, authors_html, abstract_html] for the page.
+def paper_parts(item)
+    title = item.title.to_s
+    authors = nil
+    abstract = (item.summary.presence || item.content).to_s
+
+    fragment = Nokogiri::HTML.fragment(abstract)
+    node = fragment.at_css('p.arxiv-authors')
+    if node
+        # arXiv: the fetcher prepends <p class="arxiv-authors"><b>Authors:</b> ...</p>
+        node.at_css('b')&.remove
+        authors = node.inner_html.strip
+        node.remove
+        abstract = fragment.to_html
+    else
+        # ECCC: titles look like "TR26-359 | Title | Author One, Author Two"
+        parts = title.split('|').map(&:strip)
+        if parts.length >= 3 && parts[0].match?(/\ATR\d+-\d+\z/)
+            title = parts[1..-2].join(' | ')
+            authors = parts[-1].split(/\s*,\s*/).reject(&:empty?)
+                               .map { |author| author_link(author) }.join(', ')
+            # ECCC abstracts are plain text with blank lines between paragraphs
+            unless abstract.include?('<p')
+                abstract = abstract.strip.split(/\n\s*\n/).map { |par| "<p>#{par}</p>" }.join
+            end
+        end
+    end
+    [title, authors, abstract]
+end
+
+# Group items by day, like Pluto's ItemCursor. Returns [[first_item, entries], ...]
+# where each entry is [feed, papers] for a paper feed, or [nil, [item]] otherwise.
+# A paper feed's entry sits where that feed's first item of the day would be.
+def day_groups(items)
+    days = []
+    items.each do |item|
+        day = item.updated.to_date
+        days << [item, [], {}] if days.empty? || days.last[0].updated.to_date != day
+        entries, papers = days.last[1], days.last[2]
+        if paper_feed?(item.feed)
+            unless papers[item.feed.id]
+                papers[item.feed.id] = []
+                entries << [item.feed, papers[item.feed.id]]
+            end
+            papers[item.feed.id] << item
+        else
+            entries << [nil, [item]]
+        end
+    end
+    days.map { |first_item, entries, _| [first_item, entries] }
+end
+
 def sanitize_stored_items!
     Pluto::Model::Item.find_each do |item|
         attrs = {}
